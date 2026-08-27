@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Optional
 
-STARTER_REPO = Path(__file__).parent.parent.parent / "starter-repo"
+STARTER_REPO = Path(__file__).parent.parent / "starter-repo"
 DATA_DIR = STARTER_REPO / "data"
 KB_DIR = STARTER_REPO / "knowledge-base"
 

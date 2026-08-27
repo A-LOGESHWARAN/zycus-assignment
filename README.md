@@ -9,16 +9,18 @@
 ### Prerequisites
 - Python 3.10+
 - A free [Groq API key](https://console.groq.com) (model: `openai/gpt-oss-120b`)
-- The `starter-repo` folder must be a **sibling** of this project directory:
+
+The `starter-repo/` folder (data + knowledge-base) is included in this repository.
 
 ```
-zycus_assignment/
-├── starter-repo/          <- provided data & knowledge-base
+zycus-support-ai/
+├── app/
+├── starter-repo/          <- data & knowledge-base (bundled)
 │   ├── data/
 │   │   ├── tickets.json
 │   │   └── accounts.json
 │   └── knowledge-base/
-└── zycus-support-ai/      <- this repo
+└── ...
 ```
 
 ### Install
