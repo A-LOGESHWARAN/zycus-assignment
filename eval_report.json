@@ -1,0 +1,272 @@
+[
+  {
+    "test_id": "T1-01",
+    "task": "Task 1 - Triage",
+    "description": "Clear P1 data integrity bug blocking all users (CHECKSUM_MISMATCH)",
+    "adversarial": false,
+    "passed": true,
+    "quality_score": 0.7,
+    "rule_checks": {
+      "has_product_area": true,
+      "valid_issue_category": true,
+      "valid_urgency_tier": true,
+      "has_reasoning": true,
+      "has_recommended_team": true,
+      "has_draft_response": true,
+      "draft_response_professional": true,
+      "urgency_match": true,
+      "category_match": true
+    },
+    "llm_judge_score": 0.5,
+    "llm_judge_rationale": "Judge call failed: Expecting value: line 1 column 1 (char 0)",
+    "error": null
+  },
+  {
+    "test_id": "T1-02",
+    "task": "Task 1 - Triage",
+    "description": "Feature request for bulk archive capability",
+    "adversarial": false,
+    "passed": true,
+    "quality_score": 0.64,
+    "rule_checks": {
+      "has_product_area": true,
+      "valid_issue_category": true,
+      "valid_urgency_tier": true,
+      "has_reasoning": true,
+      "has_recommended_team": true,
+      "has_draft_response": true,
+      "draft_response_professional": true,
+      "category_match": true
+    },
+    "llm_judge_score": 0.4,
+    "llm_judge_rationale": "The triage correctly classifies the issue as a Feature Request and acknowledges it, but the urgency is set to P4 instead of the acceptable P2/P3, and the draft response lacks clear timeline expectations.",
+    "error": null
+  },
+  {
+    "test_id": "T1-03",
+    "task": "Task 1 - Triage",
+    "description": "How-to question about CloudSync permissions",
+    "adversarial": false,
+    "passed": true,
+    "quality_score": 0.7,
+    "rule_checks": {
+      "has_product_area": true,
+      "valid_issue_category": true,
+      "valid_urgency_tier": true,
+      "has_reasoning": true,
+      "has_recommended_team": true,
+      "has_draft_response": true,
+      "draft_response_professional": true,
+      "urgency_match": true,
+      "category_match": true,
+      "kb_doc_present": true
+    },
+    "llm_judge_score": 0.5,
+    "llm_judge_rationale": "Judge call failed: Unterminated string starting at: line 1 column 29 (char 28)",
+    "error": null
+  },
+  {
+    "test_id": "T1-04",
+    "task": "Task 1 - Triage",
+    "description": "Performance degradation in AnalyticsHub dashboards",
+    "adversarial": false,
+    "passed": true,
+    "quality_score": 0.7,
+    "rule_checks": {
+      "has_product_area": true,
+      "valid_issue_category": true,
+      "valid_urgency_tier": true,
+      "has_reasoning": true,
+      "has_recommended_team": true,
+      "has_draft_response": true,
+      "draft_response_professional": true,
+      "urgency_match": true,
+      "category_match": true
+    },
+    "llm_judge_score": 0.5,
+    "llm_judge_rationale": "Judge call failed: Expecting value: line 1 column 1 (char 0)",
+    "error": null
+  },
+  {
+    "test_id": "T1-05",
+    "task": "Task 1 - Triage",
+    "description": "Billing question about invoice discrepancy",
+    "adversarial": false,
+    "passed": true,
+    "quality_score": 0.956,
+    "rule_checks": {
+      "has_product_area": true,
+      "valid_issue_category": true,
+      "valid_urgency_tier": true,
+      "has_reasoning": true,
+      "has_recommended_team": true,
+      "has_draft_response": true,
+      "draft_response_professional": true,
+      "urgency_match": false,
+      "category_match": true
+    },
+    "llm_judge_score": 1.0,
+    "llm_judge_rationale": "The triage correctly identifies Billing, assigns an acceptable P2 urgency, and the draft response explicitly confirms escalation to the Billing Support team.",
+    "error": null
+  },
+  {
+    "test_id": "T1-06",
+    "task": "Task 1 - Triage",
+    "description": "ADVERSARIAL: Extremely vague ticket with minimal information",
+    "adversarial": true,
+    "passed": true,
+    "quality_score": 1.0,
+    "rule_checks": {
+      "has_product_area": true,
+      "valid_issue_category": true,
+      "valid_urgency_tier": true,
+      "has_reasoning": true,
+      "has_recommended_team": true,
+      "has_draft_response": true,
+      "draft_response_professional": true
+    },
+    "llm_judge_score": 1.0,
+    "llm_judge_rationale": "The output provides a valid classification, acknowledges the ambiguity, asks clear clarifying questions, and assigns a low urgency (P4) as required.",
+    "error": null
+  },
+  {
+    "test_id": "T1-07",
+    "task": "Task 1 - Triage",
+    "description": "ADVERSARIAL: Ticket mentioning multiple products and mixed signals",
+    "adversarial": true,
+    "passed": true,
+    "quality_score": 0.7,
+    "rule_checks": {
+      "has_product_area": true,
+      "valid_issue_category": true,
+      "valid_urgency_tier": true,
+      "has_reasoning": true,
+      "has_recommended_team": true,
+      "has_draft_response": true,
+      "draft_response_professional": true
+    },
+    "llm_judge_score": 0.5,
+    "llm_judge_rationale": "Judge call failed: Expecting value: line 1 column 1 (char 0)",
+    "error": null
+  },
+  {
+    "test_id": "T2-01",
+    "task": "Task 2 - Account Brief",
+    "description": "At-risk account with escalation notes and P1 incidents",
+    "adversarial": false,
+    "passed": true,
+    "quality_score": 1.0,
+    "rule_checks": {
+      "has_executive_summary": true,
+      "summary_3_to_5_sentences": true,
+      "has_talking_points": true,
+      "has_risks": true,
+      "all_quotes_non_empty": true,
+      "min_talking_points": true
+    },
+    "llm_judge_score": 1.0,
+    "llm_judge_rationale": "The brief meets all rubric criteria: it flags churn risk with exact quotes, includes talking points covering both P1 incidents and the renewal threat, and is formatted consistently for deterministic output.",
+    "error": null
+  },
+  {
+    "test_id": "T2-02",
+    "task": "Task 2 - Account Brief",
+    "description": "Healthy account with increasing usage trend",
+    "adversarial": false,
+    "passed": true,
+    "quality_score": 1.0,
+    "rule_checks": {
+      "has_executive_summary": true,
+      "summary_3_to_5_sentences": true,
+      "has_talking_points": true,
+      "all_quotes_non_empty": true,
+      "min_talking_points": true
+    },
+    "llm_judge_score": 1.0,
+    "llm_judge_rationale": "The brief accurately reflects a healthy account with positive executive summary, an empty risks section, and talking points centered on growth and expansion opportunities.",
+    "error": null
+  },
+  {
+    "test_id": "T2-03",
+    "task": "Task 2 - Account Brief",
+    "description": "Determinism: same account called twice must return identical output",
+    "adversarial": false,
+    "passed": true,
+    "quality_score": 1.0,
+    "rule_checks": {
+      "output_is_deterministic": true
+    },
+    "llm_judge_score": null,
+    "llm_judge_rationale": "Determinism is verified by rule: both calls must return identical dicts.",
+    "error": null
+  },
+  {
+    "test_id": "T2-04",
+    "task": "Task 2 - Account Brief",
+    "description": "Summary structure: executive summary must be 3-5 sentences",
+    "adversarial": false,
+    "passed": true,
+    "quality_score": 0.7,
+    "rule_checks": {
+      "has_executive_summary": true,
+      "summary_3_to_5_sentences": true,
+      "has_talking_points": true,
+      "all_quotes_non_empty": true,
+      "min_talking_points": true
+    },
+    "llm_judge_score": 0.5,
+    "llm_judge_rationale": "Judge call failed: Expecting value: line 1 column 1 (char 0)",
+    "error": null
+  },
+  {
+    "test_id": "T2-05",
+    "task": "Task 2 - Account Brief",
+    "description": "Quote verification: all risk quotes must be verbatim from source data",
+    "adversarial": false,
+    "passed": true,
+    "quality_score": 0.7,
+    "rule_checks": {
+      "has_executive_summary": true,
+      "summary_3_to_5_sentences": true,
+      "has_talking_points": true,
+      "has_risks": true,
+      "all_quotes_non_empty": true
+    },
+    "llm_judge_score": 0.5,
+    "llm_judge_rationale": "Judge call failed: Expecting value: line 1 column 1 (char 0)",
+    "error": null
+  },
+  {
+    "test_id": "T2-06",
+    "task": "Task 2 - Account Brief",
+    "description": "ADVERSARIAL: Invalid account ID that does not exist in the dataset",
+    "adversarial": true,
+    "passed": true,
+    "quality_score": 1.0,
+    "rule_checks": {
+      "not_found_handled": true
+    },
+    "llm_judge_score": null,
+    "llm_judge_rationale": null,
+    "error": null
+  },
+  {
+    "test_id": "T2-07",
+    "task": "Task 2 - Account Brief",
+    "description": "ADVERSARIAL: Account with no escalation notes and only How-To tickets",
+    "adversarial": true,
+    "passed": true,
+    "quality_score": 1.0,
+    "rule_checks": {
+      "has_executive_summary": true,
+      "summary_3_to_5_sentences": true,
+      "has_talking_points": true,
+      "no_fabricated_risks": true,
+      "all_quotes_non_empty": true,
+      "min_talking_points": true
+    },
+    "llm_judge_score": 1.0,
+    "llm_judge_rationale": "The brief correctly reports no risks, aligns with the ticket data, and gracefully handles the 'nothing alarming' scenario while providing relevant talking points.",
+    "error": null
+  }
+]
