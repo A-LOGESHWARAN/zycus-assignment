@@ -1,51 +1,45 @@
-"""Loads mock tickets, accounts, and knowledge-base docs into memory."""
 import json
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Optional
 
-STARTER_REPO_DIR = Path(__file__).parent.parent.parent / "starter-repo"
-DATA_DIR = STARTER_REPO_DIR / "data"
-KB_DIR = STARTER_REPO_DIR / "knowledge-base"
+STARTER_REPO = Path(__file__).parent.parent.parent / "starter-repo"
+DATA_DIR = STARTER_REPO / "data"
+KB_DIR = STARTER_REPO / "knowledge-base"
 
 with open(DATA_DIR / "tickets.json", encoding="utf-8") as f:
-    TICKETS = json.load(f)
+    TICKETS: list[dict] = json.load(f)
 
 with open(DATA_DIR / "accounts.json", encoding="utf-8") as f:
-    ACCOUNTS = json.load(f)
+    ACCOUNTS: list[dict] = json.load(f)
 
-_ACCOUNTS_BY_ID = {a["account_id"]: a for a in ACCOUNTS}
-_TICKETS_BY_ACCOUNT: dict[str, list] = {}
+_by_id = {a["account_id"]: a for a in ACCOUNTS}
+
+_by_account: dict[str, list] = {}
 for t in TICKETS:
-    _TICKETS_BY_ACCOUNT.setdefault(t["account_id"], []).append(t)
+    _by_account.setdefault(t["account_id"], []).append(t)
 
 
 def get_account(account_id: str) -> Optional[dict]:
-    """Returns the account dict, or None if it doesn't exist in the dataset."""
-    return _ACCOUNTS_BY_ID.get(account_id)
+    return _by_id.get(account_id)
 
 
 def get_tickets_for_account(account_id: str, days: int = 90) -> list[dict]:
-    """Tickets for an account created within the last `days` days.
-
-    Note: `created_at` timestamps in the mock data are not anchored to "today",
-    so we anchor the 90-day window to the most recent ticket timestamp in the
-    dataset rather than the real current date. This keeps the filter meaningful
-    for synthetic data instead of returning an empty list.
-    """
-    tickets = _TICKETS_BY_ACCOUNT.get(account_id, [])
+    tickets = _by_account.get(account_id, [])
     if not tickets:
         return []
-    all_dates = [datetime.fromisoformat(t["created_at"].replace("Z", "+00:00")) for t in TICKETS]
-    anchor = max(all_dates)
-    cutoff = anchor - timedelta(days=days)
-    out = []
-    for t in tickets:
-        created = datetime.fromisoformat(t["created_at"].replace("Z", "+00:00"))
-        if created >= cutoff:
-            out.append(t)
-    return sorted(out, key=lambda t: t["created_at"], reverse=True)
+
+    # anchor the window to the latest ticket in the whole dataset
+    # (mock data isn't anchored to today, so we can't use datetime.now())
+    all_ts = [datetime.fromisoformat(t["created_at"].replace("Z", "+00:00")) for t in TICKETS]
+    cutoff = max(all_ts) - timedelta(days=days)
+
+    recent = [
+        t for t in tickets
+        if datetime.fromisoformat(t["created_at"].replace("Z", "+00:00")) >= cutoff
+    ]
+    return sorted(recent, key=lambda t: t["created_at"], reverse=True)
 
 
 def get_ticket(ticket_id: str) -> Optional[dict]:
@@ -55,11 +49,9 @@ def get_ticket(ticket_id: str) -> Optional[dict]:
     return None
 
 
-def _chunk_markdown(text: str, doc_path: str) -> list[dict]:
-    """Splits a markdown doc into chunks on ## headers."""
+def _split_md(text: str, doc_path: str) -> list[dict]:
     chunks = []
     parts = re.split(r"(?m)^##\s+(.+)$", text)
-    # parts[0] is preamble before first ##, then alternating heading/body
     if parts[0].strip():
         chunks.append({"doc_path": doc_path, "heading": None, "text": parts[0].strip()})
     for i in range(1, len(parts), 2):
@@ -70,12 +62,11 @@ def _chunk_markdown(text: str, doc_path: str) -> list[dict]:
 
 
 def load_kb_chunks() -> list[dict]:
-    chunks = []
-    for md_file in sorted(KB_DIR.rglob("*.md")):
-        rel_path = str(md_file.relative_to(KB_DIR))
-        text = md_file.read_text(encoding="utf-8")
-        chunks.extend(_chunk_markdown(text, rel_path))
-    return chunks
+    out = []
+    for md in sorted(KB_DIR.rglob("*.md")):
+        rel = str(md.relative_to(KB_DIR))
+        out.extend(_split_md(md.read_text(encoding="utf-8"), rel))
+    return out
 
 
 KB_CHUNKS = load_kb_chunks()

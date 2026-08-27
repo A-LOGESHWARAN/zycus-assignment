@@ -1,24 +1,22 @@
-"""Task 2 — TAM account health summariser."""
 import json
 import os
-from typing import Union, Optional
-
 import hashlib
 from pathlib import Path
+from typing import Union, Optional
+
 import groq
 from dotenv import load_dotenv
 
 from app.data_loader import get_account, get_tickets_for_account
-from app.schemas import AccountBrief, AccountBriefError, RiskFlag
+from app.schemas import AccountBrief, AccountBriefError
 from app.prompt_manager import load_prompt
 
 load_dotenv()
 
 MODEL = "openai/gpt-oss-120b"
+client = groq.Groq(api_key=os.environ["GROQ_API_KEY"])
 
-_client = groq.Groq(api_key=os.environ.get("GROQ_API_KEY"))
-
-_BRIEF_TOOL = {
+BRIEF_TOOL = {
     "type": "function",
     "function": {
         "name": "submit_brief",
@@ -26,16 +24,19 @@ _BRIEF_TOOL = {
         "parameters": {
             "type": "object",
             "properties": {
-                "executive_summary": {"type": "string", "description": "3-5 sentence overview of account health"},
+                "executive_summary": {
+                    "type": "string",
+                    "description": "3-5 sentence overview of the account's current health"
+                },
                 "risks": {
                     "type": "array",
-                    "description": "Churn risks or escalation signals, each backed by a direct quote",
+                    "description": "List of churn risks or escalation signals with verbatim quotes",
                     "items": {
                         "type": "object",
                         "properties": {
                             "description": {"type": "string"},
-                            "quote": {"type": "string", "description": "Verbatim quote from a ticket body or escalation note"},
-                            "source_ticket_id": {"type": ["string", "null"], "description": "Ticket ID the quote is from, or null if from escalation_notes"},
+                            "quote": {"type": "string"},
+                            "source_ticket_id": {"type": ["string", "null"]},
                         },
                         "required": ["description", "quote"],
                     },
@@ -43,7 +44,7 @@ _BRIEF_TOOL = {
                 "talking_points": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "Recommended talking points for the TAM's next call",
+                    "description": "Talking points for the TAM's next call",
                 },
             },
             "required": ["executive_summary", "risks", "talking_points"],
@@ -51,28 +52,27 @@ _BRIEF_TOOL = {
     }
 }
 
-# Default fallback/legacy prompt
-SYSTEM_PROMPT = load_prompt("summarizer", "1.1.0")
-
 CACHE_DIR = Path(__file__).parent.parent / ".cache"
 
-def _get_cache(key: str) -> Optional[dict]:
-    cache_file = CACHE_DIR / f"{key}.json"
-    if cache_file.exists():
-        try:
-            return json.loads(cache_file.read_text(encoding="utf-8"))
-        except Exception:
-            return None
-    return None
 
-def _set_cache(key: str, data: dict):
+def _cache_get(key: str) -> Optional[dict]:
+    f = CACHE_DIR / f"{key}.json"
+    if not f.exists():
+        return None
+    try:
+        return json.loads(f.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def _cache_set(key: str, data: dict):
     try:
         CACHE_DIR.mkdir(exist_ok=True)
-        cache_file = CACHE_DIR / f"{key}.json"
-        cache_file.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+        (CACHE_DIR / f"{key}.json").write_text(
+            json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
     except Exception:
         pass
-
 
 
 def get_account_brief(account_id: str, prompt_version: str = "1.1.0") -> Union[AccountBrief, AccountBriefError]:
@@ -82,82 +82,69 @@ def get_account_brief(account_id: str, prompt_version: str = "1.1.0") -> Union[A
 
     tickets = get_tickets_for_account(account_id, days=90)
 
-    tickets_text = "\n\n".join(
-        f"[{t['ticket_id']}] status={t['status']} urgency={t['urgency']} category={t['category']}\n"
-        f"Subject: {t['subject']}\nBody: {t['body']}"
+    ticket_block = "\n\n".join(
+        f"[{t['ticket_id']}] {t['status']} | {t['urgency']} | {t['category']}\n"
+        f"Subject: {t['subject']}\n{t['body']}"
         for t in tickets
     ) or "(no tickets in the last 90 days)"
 
-    escalation_notes = account.get("escalation_notes") or []
-    escalation_text = "\n".join(f"- {n}" for n in escalation_notes) or "(none)"
+    notes = account.get("escalation_notes") or []
+    notes_text = "\n".join(f"- {n}" for n in notes) or "(none)"
 
-    user_msg = f"""Account: {account['company']} ({account_id})
-Plan tier: {account['plan_tier']} | ARR: ${account['arr_usd']:,} | Health status: {account['health_status']}
-Usage trend: {account['usage_trend']} | Seats: {account['seats_active']}/{account['seats_licensed']} active
-Open tickets: {account['open_tickets']} | P1 tickets last 30d: {account['p1_tickets_last_30d']}
-Renewal date: {account['renewal_date']} | Last QBR: {account['last_qbr_date']}
-Primary contact: {account['primary_contact']['name']}, {account['primary_contact']['title']}
-NPS score: {account.get('nps_score')}
+    context = (
+        f"Account: {account['company']} ({account_id})\n"
+        f"Plan: {account['plan_tier']} | ARR: ${account['arr_usd']:,} | Health: {account['health_status']}\n"
+        f"Usage: {account['usage_trend']} | Seats: {account['seats_active']}/{account['seats_licensed']}\n"
+        f"Open tickets: {account['open_tickets']} | P1s last 30d: {account['p1_tickets_last_30d']}\n"
+        f"Renewal: {account['renewal_date']} | Last QBR: {account['last_qbr_date']}\n"
+        f"Contact: {account['primary_contact']['name']} ({account['primary_contact']['title']})\n"
+        f"NPS: {account.get('nps_score')}\n\n"
+        f"Escalation notes:\n{notes_text}\n\n"
+        f"Tickets (last 90 days):\n{ticket_block}"
+    )
 
-Escalation notes:
-{escalation_text}
+    sys_prompt = load_prompt("summarizer", prompt_version)
 
---- Tickets from the last 90 days ({len(tickets)}) ---
-{tickets_text}"""
-
-    system_prompt = load_prompt("summarizer", prompt_version)
-
-    # Generate cache key based on inputs and system prompt for determinism
-    cache_payload = f"{user_msg}\n{system_prompt}"
-    cache_key = hashlib.sha256(cache_payload.encode("utf-8")).hexdigest()
-
-    cached = _get_cache(cache_key)
-    if cached is not None:
+    # cache by hash of inputs + prompt so results are deterministic
+    cache_key = hashlib.sha256(f"{context}{sys_prompt}".encode()).hexdigest()
+    cached = _cache_get(cache_key)
+    if cached:
         cached["account_id"] = account_id
         return AccountBrief(**cached)
 
-    response = _client.chat.completions.create(
+    resp = client.chat.completions.create(
         model=MODEL,
         max_tokens=1536,
         temperature=0.1,
-        tools=[_BRIEF_TOOL],
+        tools=[BRIEF_TOOL],
         tool_choice={"type": "function", "function": {"name": "submit_brief"}},
         messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_msg}
+            {"role": "system", "content": sys_prompt},
+            {"role": "user", "content": context},
         ],
     )
 
-    tool_call = response.choices[0].message.tool_calls[0]
-    result = json.loads(tool_call.function.arguments)
+    data = json.loads(resp.choices[0].message.tool_calls[0].function.arguments)
 
-    # Validate every quote is a literal substring of some source text (ticket body,
-    # subject, or escalation note). Drop any risk whose quote can't be verified —
-    # this guards against the model paraphrasing instead of quoting verbatim.
-    source_texts = escalation_notes + [t["body"] for t in tickets] + [t["subject"] for t in tickets]
-    verified_risks = []
-    for risk in result.get("risks", []):
-        quote = risk.get("quote", "")
-        if any(quote.strip() and quote.strip() in src for src in source_texts):
-            verified_risks.append(risk)
-    result["risks"] = verified_risks
-    result["account_id"] = account_id
+    # verify every quote exists verbatim in source — drop hallucinated ones
+    sources = notes + [t["body"] for t in tickets] + [t["subject"] for t in tickets]
+    data["risks"] = [
+        r for r in data.get("risks", [])
+        if r.get("quote", "").strip() and any(r["quote"].strip() in s for s in sources)
+    ]
+    data["account_id"] = account_id
 
-    # Store verified results in cache
-    _set_cache(cache_key, result)
-
-    return AccountBrief(**result)
+    _cache_set(cache_key, data)
+    return AccountBrief(**data)
 
 
 if __name__ == "__main__":
-    import sys
-    import io
-    # Force UTF-8 output so LLM Unicode responses print correctly on Windows
+    import sys, io
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
     from app.data_loader import ACCOUNTS
 
-    acc_id = ACCOUNTS[0]["account_id"]
-    brief1 = get_account_brief(acc_id)
-    brief2 = get_account_brief(acc_id)
-    print(json.dumps(brief1.model_dump(), indent=2))
-    print("Deterministic:", brief1.model_dump() == brief2.model_dump())
+    acc = ACCOUNTS[0]["account_id"]
+    r1 = get_account_brief(acc)
+    r2 = get_account_brief(acc)
+    print(json.dumps(r1.model_dump(), indent=2))
+    print("same result both calls:", r1.model_dump() == r2.model_dump())
